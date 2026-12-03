@@ -1,0 +1,7 @@
+/target
+/bin
+/.tmp
+/.cache
+/.state
+/.workspaces
+.DS_Store
