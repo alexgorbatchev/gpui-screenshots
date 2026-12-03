@@ -388,3 +388,36 @@ fn scene_builders_and_runner_chaining() {
     assert_eq!(infos[1].logical_width, 500.0);
     assert_eq!(infos[1].logical_height, 400.0);
 }
+
+#[test]
+fn ignore_broken_pipe_swallows_only_broken_pipe_io_errors() {
+    struct FailingWriter(std::io::ErrorKind);
+    impl std::io::Write for FailingWriter {
+        fn write(&mut self, _buf: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::Error::new(self.0, "simulated write failure"))
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    let broken = Runner::<(), StubView>::new("demo")
+        .scene(Scene::new("overview"))
+        .run_from(
+            ["demo", "list"],
+            Mode::Agent,
+            &mut FailingWriter(std::io::ErrorKind::BrokenPipe),
+        );
+    assert!(broken.is_err());
+    ignore_broken_pipe(broken).unwrap();
+
+    let denied = Runner::<(), StubView>::new("demo")
+        .scene(Scene::new("overview"))
+        .run_from(
+            ["demo", "list"],
+            Mode::Agent,
+            &mut FailingWriter(std::io::ErrorKind::PermissionDenied),
+        );
+    assert!(ignore_broken_pipe(denied).is_err());
+    ignore_broken_pipe(Ok(())).unwrap();
+}

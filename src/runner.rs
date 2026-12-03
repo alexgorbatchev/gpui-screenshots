@@ -237,10 +237,13 @@ impl<Env: 'static, V: Render + 'static> Runner<Env, V> {
 
     /// Runs the standalone CLI reading `std::env::args_os()`, detecting
     /// `AGENT` via [`cli_command_kit::Mode::from_env`], and writing to stdout.
+    ///
+    /// Closed stdout pipes (`io::ErrorKind::BrokenPipe`, e.g. `| head`) exit
+    /// cleanly with `Ok(())`.
     pub fn run(self) -> anyhow::Result<()> {
         let mode = Mode::from_env();
         let mut stdout = std::io::stdout().lock();
-        self.run_from(std::env::args_os(), mode, &mut stdout)
+        ignore_broken_pipe(self.run_from(std::env::args_os(), mode, &mut stdout))
     }
 
     /// Runs the standalone CLI against explicit `args`, `mode`, and output writer `out`.
@@ -628,6 +631,21 @@ impl<Env: 'static, V: Render + 'static> Runner<Env, V> {
             }
         }
         Ok(indices)
+    }
+}
+
+fn ignore_broken_pipe(result: anyhow::Result<()>) -> anyhow::Result<()> {
+    match result {
+        Err(err)
+            if err.chain().any(|cause| {
+                cause
+                    .downcast_ref::<std::io::Error>()
+                    .is_some_and(|io_err| io_err.kind() == std::io::ErrorKind::BrokenPipe)
+            }) =>
+        {
+            Ok(())
+        }
+        other => other,
     }
 }
 
