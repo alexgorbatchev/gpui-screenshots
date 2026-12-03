@@ -10,6 +10,7 @@ Headless GPUI screenshot runner, interaction driver, and CLI harness for GPUI ap
 - Impact-selected tests: `just test-affected [base]`.
 - Coverage gate (90% line and function coverage): `just coverage`.
 - Demo example: `just example list`, `just example capture .tmp/demo --manifest`, `just example live overview`.
+- Use the demo runner for rendered evidence, then use `agent-snip image diff` to compare matching PNGs before and after changes. Use `agent-snip window list` and `agent-snip screen capture --window <id>` for live window evidence.
 - On Linux, run Cargo commands through `just` so `scripts/link-linux-libs.sh` supplies `libxkbcommon` and `libxkbcommon-x11` when `-dev` packages are absent.
 
 ## Contracts
